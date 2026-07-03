@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect
-from .models import Product, Cart, Order
+from .models import Product, Cart, Order, Review
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login as auth_login, logout
 from django.contrib.auth.decorators import login_required
@@ -23,8 +23,26 @@ def home(request):
 
 def product_detail(request, id):
     product = Product.objects.get(id=id)
-    return render(request, 'product_detail.html', {'product': product})
 
+    if request.method == 'POST' and request.user.is_authenticated:
+        rating = request.POST['rating']
+        comment = request.POST['comment']
+
+        Review.objects.create(
+            product=product,
+            user=request.user,
+            rating=rating,
+            comment=comment
+        )
+
+        return redirect(f'/product/{id}/')
+
+    reviews = Review.objects.filter(product=product).order_by('-created_at')
+
+    return render(request, 'product_detail.html', {
+        'product': product,
+        'reviews': reviews
+    })
 @login_required
 def add_to_cart(request, id):
 
